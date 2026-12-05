@@ -1,7 +1,7 @@
 // Photo tab: turn any photo into a 9-step drawing guide (saved as "My Guides").
 import { store, idb, uid, bump, markCompleted, startDrawingTimer, stopDrawingTimer } from './store.js';
 import { $, $$, h, esc, setHeader, iconBtn, toast, pickImage, fileToImage, shrinkImage, setHandoff, confirmBox, modal } from './ui.js';
-import { buildGuide, renderStep, STEP_TEXT } from './imageproc.js';
+import { buildGuide2, renderStep2, stepsFor } from './guide2.js';
 import { gridMarkup, openGridSettings } from './grid.js';
 
 const cache = new Map(); // id -> { detail, G }
@@ -11,7 +11,7 @@ export async function createGuideFromFile(file, title) {
   const blob = await shrinkImage(img, 1400);
   const thumb = await shrinkImage(img, 320);
   const id = uid();
-  await idb.put('guides', { id, title: title || 'Photo guide ' + new Date().toLocaleDateString(), blob, thumb, created: Date.now(), detail: 720 });
+  await idb.put('guides', { id, title: title || 'Photo guide ' + new Date().toLocaleDateString(), blob, thumb, created: Date.now(), detail: 900 });
   bump('photoGuides');
   return id;
 }
@@ -21,7 +21,7 @@ export async function photoView(root) {
   root.appendChild(h(`<div>
     <div class="hero">
       <h2>Photo to drawing guide</h2>
-      <p class="muted small" style="margin:4px 0 12px">Pick any photo – a pet, a person, a place, an anime screenshot. SketchSathi breaks it into 9 easy steps: outlines first, then details, then shading.</p>
+      <p class="muted small" style="margin:4px 0 12px">Pick any photo – a person, a pet, a place, an anime screenshot. Portraits start from a head circle and guide lines, then features, clean outlines and pencil shading – 9 easy steps, fully offline.</p>
       <button class="btn block" id="pick">📷 Choose a photo</button>
     </div>
     <a class="list-item" href="#/grid"><div class="li-icon">#</div><div class="li-body"><b>Grid Tool</b><span class="muted small">Overlay a 3×3 to 15×15 grid on any photo</span></div>›</a>
@@ -47,18 +47,22 @@ export async function photoView(root) {
   }
 }
 
+const detailSide = d => (d <= 480 ? 700 : d >= 1000 ? 1200 : 900);
+
 export async function guideView(root, id) {
   setHeader('Drawing guide', { back: '#/photo' });
-  root.innerHTML = '<div class="spinner"></div><p class="center muted">Analysing photo…</p>';
+  root.innerHTML = '<div class="spinner"></div><p class="center muted" id="gStatus">Analysing photo…</p>';
   const g = await idb.get('guides', id);
   if (!g) { root.innerHTML = '<div class="empty">Guide not found.</div>'; return; }
-  let G = cache.get(id)?.detail === g.detail ? cache.get(id).G : null;
   const srcImg = await fileToImage(g.blob);
+  const side = detailSide(g.detail || 900);
+  let G = cache.get(id)?.side === side ? cache.get(id).G : null;
   if (!G) {
-    await new Promise(r => setTimeout(r, 30));
-    G = buildGuide(srcImg, g.detail || 720);
-    cache.set(id, { detail: g.detail, G });
+    G = await buildGuide2(srcImg, { maxSide: side, face: g.face2, onStatus: t => { const el = $('#gStatus', root); if (el) el.textContent = t; } });
+    cache.set(id, { side, G });
+    if (g.face2 === undefined) { g.face2 = G.faceFull || G.face || null; idb.put('guides', g).catch(() => {}); } // remember face result
   }
+  const STEPS = stepsFor(G), lineSteps = G.mode === 'face' ? 6 : 5;
   let step = 0, showGrid = false, highlight = true, compare = false;
   const srcURL = URL.createObjectURL(g.blob);
 
@@ -68,32 +72,31 @@ export async function guideView(root, id) {
     const { card, close } = modal(`<h3 style="margin-top:0">Guide options</h3>
       <label class="field"><span>Title</span><input type="text" id="mt" value="${esc(g.title)}"></label>
       <label class="field"><span>Detail level</span><select id="md">
-        <option value="480" ${g.detail == 480 ? 'selected' : ''}>Low – simple shapes</option>
-        <option value="720" ${g.detail == 720 ? 'selected' : ''}>Medium (recommended)</option>
-        <option value="1000" ${g.detail == 1000 ? 'selected' : ''}>High – lots of detail</option></select></label>
+        <option value="480" ${g.detail <= 480 ? 'selected' : ''}>Low – simple, bold lines</option>
+        <option value="900" ${g.detail > 480 && g.detail < 1000 ? 'selected' : ''}>Medium (recommended)</option>
+        <option value="1000" ${g.detail >= 1000 ? 'selected' : ''}>High – fine detail</option></select></label>
       <div class="row"><button class="btn secondary grow" id="mdel">🗑 Delete</button><button class="btn grow" id="msave">Save</button></div>`);
     $('#msave', card).onclick = async () => {
       g.title = $('#mt', card).value.trim() || g.title;
       const nd = +$('#md', card).value;
-      const changed = nd !== g.detail; g.detail = nd;
+      const changed = detailSide(nd) !== detailSide(g.detail || 900); g.detail = nd;
       await idb.put('guides', g);
       close();
-      if (changed) { cache.delete(id); guideViewReload(); } else setHeader(g.title, { back: '#/photo', actions: [gb, gs, more] });
+      if (changed) { cache.delete(id); root.innerHTML = ''; guideView(root, id); } else setHeader(g.title, { back: '#/photo', actions: [gb, gs, more] });
     };
     $('#mdel', card).onclick = async () => {
       close();
       if (await confirmBox('Delete this guide?', 'Delete')) { await idb.del('guides', id); cache.delete(id); location.hash = '#/photo'; }
     };
   });
-  const guideViewReload = () => { root.innerHTML = ''; guideView(root, id); };
   setHeader(g.title, { back: '#/photo', actions: [gb, gs, more] });
 
   root.innerHTML = '';
   root.appendChild(h(`<div>
     <div class="stage" id="stage" style="aspect-ratio:${G.w}/${G.h}"></div>
-    <div class="stepbar" id="bar">${STEP_TEXT.map(() => '<i></i>').join('')}</div>
+    <div class="stepbar" id="bar">${STEPS.map(() => '<i></i>').join('')}</div>
     <div class="row between"><span class="pill accent" id="stepNo"></span>
-      <label class="row small muted"><input type="checkbox" id="hl" checked> New lines in orange</label></div>
+      <span class="pill">${G.mode === 'face' ? '🙂 Portrait guide' : '🖼 Picture guide'}</span></div>
     <h3 id="stitle" style="margin-bottom:2px"></h3>
     <p class="steptext muted" id="stext" style="margin-top:4px"></p>
     <div class="stepnav"><button class="btn secondary" id="prev">‹ Back</button><button class="btn" id="next">Next ›</button></div>
@@ -101,24 +104,31 @@ export async function guideView(root, id) {
       <button class="btn ghost small grow" id="toAR">◉ Trace this step</button>
       <button class="btn ghost small grow" id="cmp">🖼 Hold: photo</button>
     </div>
+    <label class="row small muted" style="margin-top:10px"><input type="checkbox" id="hl" checked> Show new lines in orange</label>
   </div>`));
   const stage = $('#stage', root);
-  const cvs = renderStepCached();
-  function renderStepCached() { const m = new Map(); return (i, hl) => { const k = i + ':' + hl; if (!m.has(k)) m.set(k, renderStep(G, i, { highlight: hl }).toDataURL('image/png')); return m.get(k); }; }
+  const urls = new Map();
+  const stepURL = (i, hl) => {
+    const k = i + ':' + hl;
+    if (!urls.has(k)) urls.set(k, renderStep2(G, i, { img: srcImg, highlight: hl, scale: 1.5 }).toDataURL('image/png'));
+    return urls.get(k);
+  };
   function render() {
-    const src = compare ? srcURL : cvs(step, highlight);
+    const src = compare ? (G.src ? (G.srcURL ||= G.src.toDataURL('image/jpeg', 0.9)) : srcURL) : stepURL(step, highlight);
     stage.innerHTML = `<img src="${src}" alt="">` + (showGrid ? gridMarkup() : '');
     $$('#bar i', root).forEach((el, i) => el.classList.toggle('done', i <= step));
-    $('#stepNo', root).textContent = `Step ${step + 1} of 9`;
-    $('#stitle', root).textContent = STEP_TEXT[step][0];
-    $('#stext', root).textContent = STEP_TEXT[step][1];
+    $('#stepNo', root).textContent = `Step ${step + 1} of ${STEPS.length}`;
+    $('#stitle', root).textContent = STEPS[step][0];
+    $('#stext', root).textContent = STEPS[step][1];
     $('#prev', root).disabled = step === 0;
-    $('#next', root).textContent = step === 8 ? '✓ I finished it!' : 'Next ›';
+    $('#next', root).textContent = step === STEPS.length - 1 ? '✓ I finished it!' : 'Next ›';
+    // pre-render the next step so tapping Next feels instant
+    if (step < STEPS.length - 1) setTimeout(() => stepURL(step + 1, highlight), 60);
   }
   $('#hl', root).onchange = e => { highlight = e.target.checked; render(); };
   $('#prev', root).onclick = () => { if (step > 0) { step--; render(); } };
   $('#next', root).onclick = () => {
-    if (step < 8) { step++; render(); return; }
+    if (step < STEPS.length - 1) { step++; render(); return; }
     markCompleted('guide:' + id);
     toast('🎉 Guide completed!');
   };
@@ -128,7 +138,8 @@ export async function guideView(root, id) {
   cmp.addEventListener('pointerdown', on);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => cmp.addEventListener(ev, off));
   $('#toAR', root).onclick = async () => {
-    const c = step === 8 ? renderStep(G, 8, { highlight: false }) : renderStep(G, step, { highlight: false, trace: true });
+    const isLines = step < lineSteps;
+    const c = renderStep2(G, step, { img: srcImg, highlight: false, trace: isLines, scale: 1.5 });
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     setHandoff({ blob, title: g.title + ' – step ' + (step + 1) });
     location.hash = '#/ar';

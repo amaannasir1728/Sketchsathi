@@ -49,6 +49,16 @@ try:
         p.screenshot(path=f'{OUT}/05_guide5.png')
         for i in range(2): p.click('#next'); p.wait_for_timeout(200)
         p.screenshot(path=f'{OUT}/06_guide7.png')
+        # portrait guide (face construction steps)
+        p.goto(BASE + '#/photo'); p.wait_for_timeout(500)
+        with p.expect_file_chooser() as fc: p.click('#pick')
+        fc.value.set_files(os.path.join(HERE, 'portrait.png'))
+        p.wait_for_selector('#stage img', timeout=60000); p.wait_for_timeout(500)
+        print('portrait mode:', p.inner_text('.pill:not(.accent)'))
+        shots = {0: 'p1', 3: 'p4', 4: 'p5', 5: 'p6', 8: 'p9'}
+        for i in range(9):
+            if i in shots: p.wait_for_timeout(300); p.screenshot(path=f'{OUT}/{shots[i]}.png')
+            if i < 8: p.click('#next'); p.wait_for_timeout(250)
         p.click('#toAR'); p.wait_for_timeout(2500)
         p.click('#arTabs [data-p=adjust]'); p.wait_for_timeout(300)
         p.screenshot(path=f'{OUT}/07_ar.png')

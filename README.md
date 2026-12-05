@@ -9,7 +9,7 @@ Ek **100% free, ad-free, open-source** drawing app personal use ke liye. Isme Ar
 | Step-by-step tutorials | 17 original tutorials (Animals, Nature, People, Objects, Vehicles, Cartoon, Food). Har step animate hota hai aur naye strokes orange mein dikhte hain | `www/js/tutorials-data.js`, `tutorials.js` |
 | Unlimited tutorials | Kisi bhi photo se apna tutorial banao ("My Guides") | `photoguide.js` |
 | Proportion grid | 3×3 se 15×15 tak, colour, diagonals, cell labels (A1, B2…) | `grid.js` |
-| Photo → 9-step guide | Canny-style edge detection + tone layers: pehle bade shapes, phir details, phir shading | `imageproc.js` |
+| Photo → 9-step guide | Portrait: on-device face landmarks (face-api) se head circle → centre/brow lines + jaw → eye/nose/mouth guides + ears → features → face & hair outline → full line art → pencil shading. Baaki photos: bade shapes → details → shading. Auto head-and-shoulders crop | `guide2.js` |
 | Masterclasses (6) | Light & Value, Shadows on Form, 3D Forms, Curves, 1-pt aur 2-pt Perspective, sab interactive canvas ke saath | `masterclass.js` |
 | AR tracing camera | Opacity, line-art threshold, invert, pinch scale/rotate, mirror/flip, center, screen lock (long-press se unlock), paper focus lock, torch, 1x–3x zoom, photo + video progress capture, lightbox mode | `ar.js` |
 | Draw & Guess multiplayer | Quickplay public rooms, 4-letter private rooms, 1–10 rounds, easy/medium/hard/mixed, custom secret words, hints, scoring | `game.js`, `words.js` |

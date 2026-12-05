@@ -1,9 +1,9 @@
 // Offline cache for the web/PWA version (the Android app bundles files locally and skips this).
-const CACHE = 'sketchsathi-v1';
+const CACHE = 'sketchsathi-v2';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/grid.js', 'js/tutorials.js', 'js/tutorials-data.js', 'js/imageproc.js',
-  'js/photoguide.js', 'js/masterclass.js', 'js/ar.js', 'js/game.js', 'js/words.js', 'js/profile.js',
+  'js/photoguide.js', 'js/guide2.js', 'js/masterclass.js', 'js/ar.js', 'js/game.js', 'js/words.js', 'js/profile.js',
   'vendor/peerjs.min.js', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
