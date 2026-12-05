@@ -23,7 +23,7 @@ Ek **100% free, ad-free, open-source** drawing app personal use ke liye. Isme Ar
 | 2 | Repo → **Actions** tab → "Build Android APK" apne aap chalega (~6–8 min) |
 | 3 | Repo → **Releases** → `latest` → `SketchSathi.apk` phone pe download karo |
 | 4 | Phone pe "Install unknown apps" allow karke APK install karo |
-| 5 | (Optional) Settings → Pages → Source: **GitHub Actions**. Isse web version `https://<username>.github.io/sketchsathi/` pe bhi chalega (PWA, "Add to Home screen") |
+| 5 | (Optional) Settings → Pages → Source: **GitHub Actions**, phir Actions → "Deploy web version" → **Run workflow**. Isse web version `https://<username>.github.io/sketchsathi/` pe bhi chalega (PWA, "Add to Home screen") |
 
 ```bash
 git init && git add . && git commit -m "SketchSathi v1"
