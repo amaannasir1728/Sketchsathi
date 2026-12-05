@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="description" content="SketchSathi – step-by-step drawing, AR tracing, photo-to-drawing guides, masterclasses and Draw & Guess. 100% free, no ads.">
+  <title>SketchSathi</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <button id="backBtn" class="icon-btn hidden" aria-label="Back">&#8592;</button>
+      <h1 id="title">SketchSathi</h1>
+      <div id="topActions"></div>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <nav id="tabbar" aria-label="Main">
+      <a href="#/learn" data-tab="learn"><span class="ti">&#9998;</span><span>Learn</span></a>
+      <a href="#/photo" data-tab="photo"><span class="ti">&#128247;</span><span>Photo</span></a>
+      <a href="#/ar" data-tab="ar"><span class="ti">&#9673;</span><span>AR Trace</span></a>
+      <a href="#/play" data-tab="play"><span class="ti">&#127918;</span><span>Play</span></a>
+      <a href="#/me" data-tab="me"><span class="ti">&#9733;</span><span>Me</span></a>
+    </nav>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="modal" class="hidden"><div class="modal-card"></div></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

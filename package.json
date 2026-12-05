@@ -1,0 +1,28 @@
+{
+  "name": "sketchsathi",
+  "version": "1.0.0",
+  "description": "Free, ad-free drawing app: step-by-step tutorials, AR tracing camera, photo-to-drawing guides, masterclasses and Draw & Guess multiplayer.",
+  "scripts": {
+    "serve": "npx http-server www -p 8080 -c-1",
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android",
+    "build:apk": "npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "peerjs": "^1.5.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  }
+}
